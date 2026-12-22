@@ -42,15 +42,15 @@ the total is zero.
 | Repetition | Share of three-word sequences that are unique | | 0.05 | 0.05 |
 | Reasoning | Step markers such as "Step 1:" or "First,", up to three | | | 0.1 |
 
-The cosine length reward, with $p = \min(\ell / 500,\ 1)$ for an answer of length $\ell$:
+The cosine length reward, with $p = \min(\ell / 500, 1)$ for an answer of length $\ell$:
 
-$$
+```math
 r_{\text{cosine}} =
 \begin{cases}
-0.8 + \tfrac{1}{10}\,(1 + \cos \pi p) & \text{if correct} \\
--0.1 - \tfrac{2}{5}\,(1 + \cos \pi p) & \text{otherwise}
+0.8 + \tfrac{1}{10}(1 + \cos \pi p) & \text{if correct} \\
+-0.1 - \tfrac{2}{5}(1 + \cos \pi p) & \text{otherwise}
 \end{cases}
-$$
+```
 
 > **Correction to the thesis.** Equation 2.6 is misprinted in the correct case, as $0.8 + \tfrac{1}{2}(1 - \cos \pi p)$.
 > The form above is the intended one, and the one this code uses.
@@ -62,9 +62,9 @@ $$
 Group Relative Policy Optimization samples a group of answers to each question and scores each answer against its own
 group, so it needs no separate critic model:
 
-$$
+```math
 \hat{A}_i = \frac{r_i - \text{mean}(r_1, \dots, r_G)}{\text{std}(r_1, \dots, r_G)}
-$$
+```
 
 | Setting | Thesis |
 |---|---|
