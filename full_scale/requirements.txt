@@ -1,0 +1,6 @@
+# For full_scale/ only (Python >= 3.11, CUDA GPU). Not installed or run while building this mini version.
+torch>=2.6
+trl==1.20.0
+transformers>=4.56.2,!=5.25.0
+datasets>=4.7
+accelerate>=1.12

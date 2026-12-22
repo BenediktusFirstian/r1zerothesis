@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shaping Reasoning Through Rewards</title>
+<meta name="description" content="Bachelor's thesis, University of Groningen, 2025. Three reward structures for teaching a small language model to reason, compared. The simplest one won.">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Math&family=STIX+Two+Text:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="wrap" aria-label="Main">
+  <a class="home" href="#top">r1zerothesis</a>
+  <a href="#results">Results</a>
+  <a href="#method">Method</a>
+  <a href="#try">Try the rewards</a>
+  <a href="https://github.com/BenediktusFirstian/r1zerothesis">Code</a>
+</nav>
+
+<main id="top">
+<header class="wrap hero">
+  <h1>Shaping Reasoning Through Rewards</h1>
+  <p class="lead">When you train a small language model to reason using rewards alone, how much should the reward spell out? I compared three designs. The simplest one won.</p>
+  <p class="by">Benediktus Firstian Pradipta. Bachelor's thesis in Artificial Intelligence, University of Groningen, 2025. Supervised by Rafael Fernandes Cunha.</p>
+  <p class="actions">
+    <a class="button" href="https://fse.studenttheses.ub.rug.nl/36723/1/bAI2025BenediktusFP.pdf">Read the original thesis (PDF)</a>
+    <a href="https://github.com/BenediktusFirstian/r1zerothesis">See the code</a>
+  </p>
+</header>
+
+<section class="field" id="results">
+  <div class="wrap">
+    <h2>Two rewards beat four and five</h2>
+    <div class="bars" role="img" aria-label="Pass at 1 accuracy on GSM8K. Default 48.4 percent, Complete 29.9 percent, Cosine-Penalty 22.8 percent, untrained base model 21.5 percent.">
+      <div class="bar win" style="--v:48.4"><span class="name">Default<small>accuracy and format</small></span><span class="track"><i></i><b>48.4%</b></span></div>
+      <div class="bar" style="--v:29.9"><span class="name">Complete<small>all five rewards</small></span><span class="track"><i></i><b>29.9%</b></span></div>
+      <div class="bar" style="--v:22.8"><span class="name">Cosine-Penalty<small>adds length and repetition</small></span><span class="track"><i></i><b>22.8%</b></span></div>
+      <div class="bar" style="--v:21.5"><span class="name">Base model<small>before training</small></span><span class="track"><i></i><b>21.5%</b></span></div>
+    </div>
+    <p class="note">Thesis results: share of GSM8K test questions answered correctly on the first attempt. Mean of 5 training runs per design, Qwen2.5-1.5B.</p>
+  </div>
+</section>
+
+<section class="wrap split">
+  <h2>The question</h2>
+  <div>
+    <p>DeepSeek-R1-Zero showed that a model can learn to reason through reinforcement learning, with no worked examples to copy. What it left open is which properties of the reward make that happen.</p>
+    <p>The thesis asks three things. What does each reward component contribute? Do complex rewards produce better reasoning than simple ones? And which designs lead a model to behaviour nobody asked for, such as working step by step?</p>
+    <p>To find out, I trained the same model with the same algorithm and changed only the reward: three designs, five runs each, fifteen trained models.</p>
+  </div>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Three designs, one algorithm</h2>
+  <p class="intro">Each answer earns a weighted sum of up to five rewards. If the answer does not use the think and answer tags properly, everything is set to zero.</p>
+  <table>
+    <thead><tr><th scope="col">Reward</th><th scope="col">Default</th><th scope="col">Cosine-Penalty</th><th scope="col">Complete</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Accuracy<small>The final number is right</small></th><td>0.8</td><td>0.8</td><td>0.7</td></tr>
+      <tr><th scope="row">Format<small>Reasoning and answer are in their tags</small></th><td>0.2</td><td>0.05</td><td>0.05</td></tr>
+      <tr><th scope="row">Cosine length<small>Short correct answers and long wrong ones score higher</small></th><td></td><td>0.1</td><td>0.1</td></tr>
+      <tr><th scope="row">Repetition<small>Few repeated three-word sequences</small></th><td></td><td>0.05</td><td>0.05</td></tr>
+      <tr><th scope="row">Reasoning<small>Markers such as “Step 1:” or “First,”</small></th><td></td><td></td><td>0.1</td></tr>
+    </tbody>
+  </table>
+
+  <div class="two">
+    <div>
+      <h3>How the model learns</h3>
+      <p>Group Relative Policy Optimization (GRPO) samples six answers per question and scores each one against its own group, so no separate critic model is needed.</p>
+      <math display="block"><msub><mover><mi>A</mi><mo>^</mo></mover><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><mi>mean</mi><mo>(</mo><mi>r</mi><mo>)</mo></mrow><mrow><mi>std</mi><mo>(</mo><mi>r</mi><mo>)</mo></mrow></mfrac></math>
+      <p>Dividing by the spread matters. When all six answers are wrong but well formatted, small differences in the extra rewards, such as length, become the whole training signal.</p>
+    </div>
+    <div>
+      <h3>The cosine length reward</h3>
+      <p>Here <i>p</i> is the answer's length as a share of the 500 cap.</p>
+      <math display="block"><msub><mi>r</mi><mi>cos</mi></msub><mo>=</mo><mrow><mo>{</mo><mtable columnalign="left left"><mtr><mtd><mn>0.8</mn><mo>+</mo><mfrac><mn>1</mn><mn>10</mn></mfrac><mo>(</mo><mn>1</mn><mo>+</mo><mi>cos</mi><mi>π</mi><mi>p</mi><mo>)</mo></mtd><mtd><mtext>correct</mtext></mtd></mtr><mtr><mtd><mo>−</mo><mn>0.1</mn><mo>−</mo><mfrac><mn>2</mn><mn>5</mn></mfrac><mo>(</mo><mn>1</mn><mo>+</mo><mi>cos</mi><mi>π</mi><mi>p</mi><mo>)</mo></mtd><mtd><mtext>wrong</mtext></mtd></mtr></mtable></mrow></math>
+      <p>Correction: equation 2.6 in the thesis has a typo in the correct case. This is the corrected form, and the one the code uses.</p>
+    </div>
+  </div>
+  <p class="setup"><b>Setup.</b> Qwen2.5-1.5B with no supervised fine-tuning, 1,000 GSM8K training questions, 2 epochs, learning rate 5 × 10<sup>−5</sup>, evaluated at temperature 0.6 with nucleus sampling at 0.95, on NVIDIA A100 40GB GPUs.</p>
+</section>
+
+<section class="dark" id="try">
+  <div class="wrap">
+    <h2>Score an answer yourself</h2>
+    <p class="intro">Set what the model wrote and see what each design pays. Try a wrong answer, then drag the length.</p>
+    <div class="lab">
+      <form id="lab" onsubmit="return false">
+        <fieldset><legend>The final answer is</legend>
+          <label class="pick"><input type="radio" name="ok" value="0" checked><span>Wrong</span></label>
+          <label class="pick"><input type="radio" name="ok" value="1"><span>Correct</span></label>
+        </fieldset>
+        <label class="range">Length: <output id="lenOut">60</output><input id="len" type="range" min="0" max="500" step="10" value="60"></label>
+        <label class="range">Step markers used: <output id="stepOut">0</output><input id="step" type="range" min="0" max="3" step="1" value="0"></label>
+        <p>Assumes correct tags and no repeated phrases.</p>
+      </form>
+      <div class="scores" aria-live="polite">
+        <p><span>Default</span><strong id="s-default">0.200</strong></p>
+        <p><span>Cosine-Penalty</span><strong id="s-cosine">0.013</strong></p>
+        <p><span>Complete</span><strong id="s-complete">0.013</strong></p>
+        <p class="say" id="say">Default pays every well-formatted wrong answer the same. The other two pay more for a longer wrong answer.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>What the models learned to do</h2>
+  <div class="finds">
+    <div><p class="big">64.9%</p><p>of Default's answers used step-by-step markers, although nothing in its reward asked for them.</p></div>
+    <div><p class="big">3 of 5</p><p>Cosine-Penalty runs collapsed in training. The model settled into long answers that were no more accurate.</p></div>
+    <div><p class="big">287 vs 412</p><p>tokens in an average answer, Default against Cosine-Penalty. Complete averaged 385.</p></div>
+  </div>
+</section>
+
+<section class="wrap split">
+  <h2>Why simple may have won</h2>
+  <div>
+    <p>This is my reading of the results. Every extra reward is another thing to optimise, and they can pull in different directions. A length bonus gives the model a way to earn more without getting the question right. Once it has learned to pad, writing less costs it reward straight away, so it can get stuck there.</p>
+    <p>With only accuracy and format to aim for, there was no such shortcut. If breaking a problem into steps helps the model reach right answers, that alone is enough for it to learn the habit.</p>
+    <p>The advice I took from this: start with the smallest reward that defines success, and add to it only when you have seen a problem it fixes.</p>
+  </div>
+</section>
+
+<section class="wrap split">
+  <h2>Limits</h2>
+  <div>
+    <p>This is one 1.5B model on one dataset of grade-school maths. Six samples per question leaves little room to explore. Reasoning patterns were found by matching keywords, which misses some and miscounts others. The reward weights stayed fixed, and I did not test each component on its own. Larger models could behave differently.</p>
+  </div>
+</section>
+
+<section class="field">
+  <div class="wrap split">
+    <h2>A mini version of the code</h2>
+    <div>
+      <p>The repository is a small reimplementation written from the thesis. The original training code is not included. It has the five rewards, GRPO written by hand in PyTorch, a tiny transformer with made-up maths problems that trains on a laptop, and a full-size training script for a GPU.</p>
+      <p>The results on this page come from the thesis, not from this code. So far, only the Default reward has been trained in the mini version, to check that it learns. The three-way comparison and the full-size script have not been run.</p>
+      <p><a class="button" href="https://github.com/BenediktusFirstian/r1zerothesis">Open the repository</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap split" id="cite">
+  <h2>Cite the thesis</h2>
+  <div>
+    <pre><code>@thesis{pradipta2025shaping,
+  author = {Pradipta, Benediktus Firstian},
+  title  = {Shaping Reasoning Through Rewards:
+            Investigating Reward Structures in Post-Training
+            LLMs with Pure Reinforcement Learning},
+  school = {University of Groningen},
+  type   = {Bachelor's thesis},
+  year   = {2025},
+  url    = {https://fse.studenttheses.ub.rug.nl/36723/}
+}</code></pre>
+    <p><a href="https://fse.studenttheses.ub.rug.nl/36723/1/bAI2025BenediktusFP.pdf">Original thesis, University of Groningen (PDF)</a></p>
+  </div>
+</section>
+</main>
+<script src="rewards.js"></script>
+</body>
+</html>
