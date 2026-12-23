@@ -10,7 +10,7 @@ A mini version of my bachelor's thesis in Artificial Intelligence (University of
 
 > **What this repository is.** A small reimplementation, written from the thesis. The original training code is not
 > included. Two details the thesis leaves out or misprints come from my earlier public experiment,
-> [R1zeroTest](https://github.com/BenediktusFirstian/R1zeroTest): the list of step markers and the cosine formula. The charts and results tables show **the thesis's results**, not output of this code. The three-way
+> R1zeroTest (since removed): the list of step markers and the cosine formula. The charts and results tables show **the thesis's results**, not output of this code. The three-way
 > mini experiment and the full-size training script have not been run.
 
 ## Abstract
